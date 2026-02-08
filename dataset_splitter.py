@@ -229,13 +229,20 @@ class DatasetSplitter:
     
     def clean_value_for_json(self, v):
         """Limpia un valor para serialización JSON"""
+        # Manejar arrays numpy primero
         if isinstance(v, np.ndarray):
             return v.tolist() if v.size > 0 else None
+        # Manejar tipos numpy escalares
         elif isinstance(v, (np.integer, np.floating)):
             return v.item()
-        elif pd.isna(v):
-            return None
+        # Para valores escalares, verificar si es NA usando try/except
         else:
+            try:
+                if pd.isna(v):
+                    return None
+            except (ValueError, TypeError):
+                # Si pd.isna() falla, el valor no es NA
+                pass
             return v
     
     def save_jsonl(self, df: pd.DataFrame, filepath: str):

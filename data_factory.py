@@ -99,11 +99,14 @@ class DataFactory:
     
     def clean_value_for_json(self, v):
         """Limpia un valor para serialización JSON"""
+        # Manejar arrays numpy primero
         if isinstance(v, np.ndarray):
             return v.tolist() if v.size > 0 else None
+        # Manejar tipos numpy escalares
         elif isinstance(v, (np.integer, np.floating)):
             return v.item()
-        elif pd.isna(v):
+        # Manejar valores pandas NA solo para tipos escalares
+        elif not isinstance(v, (list, dict)) and pd.isna(v):
             return None
         else:
             return v
