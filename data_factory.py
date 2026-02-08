@@ -97,6 +97,17 @@ class DataFactory:
             print("⚠️  Columna 'friction_score' no encontrada")
         print("-"*40)
     
+    def clean_value_for_json(self, v):
+        """Limpia un valor para serialización JSON"""
+        if isinstance(v, np.ndarray):
+            return v.tolist() if v.size > 0 else None
+        elif isinstance(v, (np.integer, np.floating)):
+            return v.item()
+        elif pd.isna(v):
+            return None
+        else:
+            return v
+    
     def show_sample_rows(self, df: pd.DataFrame, n_rows: int = 2):
         """Muestra las primeras n filas en formato JSON"""
         print(f"\nPRIMERAS {n_rows} FILAS DEL RESULTADO FINAL")
@@ -105,14 +116,7 @@ class DataFactory:
         for i in range(min(n_rows, len(df))):
             row_dict = df.iloc[i].to_dict()
             # Convertir NaN a null para JSON válido, manejando arrays
-            clean_dict = {}
-            for k, v in row_dict.items():
-                if isinstance(v, np.ndarray):
-                    clean_dict[k] = v.tolist() if v.size > 0 else None
-                elif pd.isna(v):
-                    clean_dict[k] = None
-                else:
-                    clean_dict[k] = v
+            clean_dict = {k: self.clean_value_for_json(v) for k, v in row_dict.items()}
             print(f"Fila {i+1}:")
             print(json.dumps(clean_dict, ensure_ascii=False, indent=2))
             print("-"*60)
@@ -124,14 +128,7 @@ class DataFactory:
         with open(filepath, 'w', encoding='utf-8') as f:
             for _, row in df.iterrows():
                 # Convertir NaN a null para JSON válido, manejando arrays
-                clean_dict = {}
-                for k, v in row.to_dict().items():
-                    if isinstance(v, np.ndarray):
-                        clean_dict[k] = v.tolist() if v.size > 0 else None
-                    elif pd.isna(v):
-                        clean_dict[k] = None
-                    else:
-                        clean_dict[k] = v
+                clean_dict = {k: self.clean_value_for_json(v) for k, v in row.to_dict().items()}
                 f.write(json.dumps(clean_dict, ensure_ascii=False) + '\n')
         
         logger.info(f"Archivo guardado exitosamente: {len(df)} filas")
