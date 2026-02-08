@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 from data_preprocessing import EmoWOZPreprocessor
-from friction_model import ImprovedCrossEncoder, ModelConfig
+from friction_model import FrictionAutoencoderDetector, ModelConfig
 
 # Configurar logging
 logging.basicConfig(
@@ -52,7 +52,11 @@ class FrictionDetectionPipeline:
                 "batch_size": 8,
                 "learning_rate": 2e-5,
                 "num_epochs": 3,
-                "use_class_weights": True
+                "hidden_dim": 256,
+                "latent_dim": 128,
+                "dropout_rate": 0.1,
+                "threshold_quantile": 0.95,
+                "random_seed": 42
             },
             "training": {
                 "early_stopping": True,
@@ -101,15 +105,12 @@ class FrictionDetectionPipeline:
         return files
     
     def run_training(self, data_files: dict) -> str:
-        """Ejecuta el entrenamiento del modelo."""
-        logger.info("=== FASE 2: ENTRENAMIENTO ===")
+        """Ejecuta el entrenamiento del modelo autoencoder."""
+        logger.info("=== FASE 2: ENTRENAMIENTO AUTOENCODER ===")
         
         # Configurar modelo
         model_config = ModelConfig(**self.config["model"])
-        model = ImprovedCrossEncoder(model_config)
-        
-        # Cargar rúbricas
-        model.load_rubrics(self.config["data"]["rubrics_file"])
+        model = FrictionAutoencoderDetector(model_config)
         
         # Cargar datos
         import pandas as pd
@@ -125,35 +126,29 @@ class FrictionDetectionPipeline:
         
         logger.info("LEAKAGE PREVENTION: Datasets cargados usando solo campos seguros (text, friction_score)")
         
-        # Preparar datasets
-        train_dataset = model.prepare_training_data(train_df)
-        val_dataset = model.prepare_training_data(val_df) if len(val_df) > 0 else None
+        # QA: Verificar distribuciones antes del entrenamiento
+        logger.info("=== DISTRIBUCIONES PRE-ENTRENAMIENTO ===")
+        for name, df in [("Train", train_df), ("Val", val_df)]:
+            counts = df['friction_score'].value_counts().sort_index()
+            logger.info(f"{name}: {dict(counts)}")
         
-        # Entrenar
+        # Entrenar modelo (incluye filtrado automático y calibración de threshold)
         model_dir = os.path.join(self.output_dir, "model")
-        trainer = model.train(train_dataset, val_dataset, model_dir)
+        model.train(train_df, val_df, model_dir)
         
-        # Guardar configuración del modelo
-        config_file = os.path.join(model_dir, "model_config.json")
-        with open(config_file, "w", encoding="utf-8") as f:
-            json.dump(self.config["model"], f, indent=2)
-        
-        logger.info("Entrenamiento completado")
+        logger.info("Entrenamiento de autoencoder completado")
         return model_dir
     
     def run_evaluation(self, model_dir: str, data_files: dict) -> dict:
-        """Ejecuta la evaluación del modelo."""
-        logger.info("=== FASE 3: EVALUACIÓN ===")
+        """Ejecuta la evaluación del modelo autoencoder."""
+        logger.info("=== FASE 3: EVALUACIÓN AUTOENCODER ===")
         
         # Cargar modelo entrenado
         model_config = ModelConfig(**self.config["model"])
-        model = ImprovedCrossEncoder(model_config)
-        model.load_rubrics(self.config["data"]["rubrics_file"])
+        model = FrictionAutoencoderDetector(model_config)
         
         # Cargar modelo desde disco
-        from transformers import AutoModelForSequenceClassification, AutoTokenizer
-        model.model = AutoModelForSequenceClassification.from_pretrained(model_dir)
-        model.tokenizer = AutoTokenizer.from_pretrained(model_dir)
+        model.load_model(model_dir)
         
         # Evaluar en test set
         import pandas as pd
@@ -164,6 +159,16 @@ class FrictionDetectionPipeline:
         missing_fields = [f for f in required_fields if f not in test_df.columns]
         if missing_fields:
             raise ValueError(f"Campos requeridos faltantes en test: {missing_fields}")
+        
+        # QA: Verificar distribución en test
+        test_counts = test_df['friction_score'].value_counts().sort_index()
+        logger.info(f"Distribución en test: {dict(test_counts)}")
+        
+        # Assertion: verificar que test contiene friction_score=2 (a menos que el dataset no tenga)
+        if 2 not in test_counts.index:
+            logger.warning("ADVERTENCIA: No hay muestras con friction_score=2 en test set")
+        else:
+            logger.info(f"✓ Test set contiene {test_counts[2]} muestras con friction_score=2 para evaluación OOD")
         
         logger.info("LEAKAGE PREVENTION: Test dataset usando solo campos seguros (text, friction_score)")
         results = model.evaluate_model(test_df)
@@ -180,11 +185,11 @@ class FrictionDetectionPipeline:
         return results
     
     def create_detailed_report(self, results: dict, test_df):
-        """Crea un reporte detallado de la evaluación."""
+        """Crea un reporte detallado de la evaluación con métricas específicas para autoencoder."""
         report_file = os.path.join(self.output_dir, "detailed_report.md")
         
         with open(report_file, "w", encoding="utf-8") as f:
-            f.write(f"# Reporte de Evaluación - Experimento {self.timestamp}\n\n")
+            f.write(f"# Reporte de Evaluación Autoencoder - Experimento {self.timestamp}\n\n")
             
             f.write("## Configuración del Experimento\n")
             f.write(f"```json\n{json.dumps(self.config, indent=2)}\n```\n\n")
@@ -193,18 +198,34 @@ class FrictionDetectionPipeline:
             f.write(f"- **Accuracy General**: {results['overall_accuracy']:.3f}\n")
             
             report = results['classification_report']
-            f.write(f"- **F1-Score Macro**: {report['macro avg']['f1-score']:.3f}\n")
-            f.write(f"- **F1-Score Weighted**: {report['weighted avg']['f1-score']:.3f}\n\n")
+            f.write(f"- **F1-Score Macro**: {results['macro_f1']:.3f}\n")
+            f.write(f"- **F1-Score Weighted**: {results['weighted_f1']:.3f}\n")
+            
+            if results.get('ood_detection_auc') is not None:
+                f.write(f"- **ROC-AUC Detección OOD**: {results['ood_detection_auc']:.3f}\n")
+            
+            f.write(f"- **Threshold Usado**: {results['threshold_used']:.4f}\n\n")
+            
+            f.write("## Métricas Específicas de Detección OOD\n")
+            f.write(f"- **Recall Clase 2 (OOD)**: {results['class_2_recall']:.3f}\n")
+            f.write(f"- **Precision Clase 2 (OOD)**: {results['class_2_precision']:.3f}\n\n")
             
             f.write("## Métricas por Clase\n")
             for class_id in ['0', '1', '2']:
                 if class_id in report:
                     class_data = report[class_id]
-                    f.write(f"### Clase {class_id} (Fricción {'Nula' if class_id=='0' else 'Leve' if class_id=='1' else 'Alta'})\n")
+                    f.write(f"### Clase {class_id} (Fricción {'Nula' if class_id=='0' else 'Leve' if class_id=='1' else 'Alta/OOD'})\n")
                     f.write(f"- Precision: {class_data['precision']:.3f}\n")
                     f.write(f"- Recall: {class_data['recall']:.3f}\n")
                     f.write(f"- F1-Score: {class_data['f1-score']:.3f}\n")
-                    f.write(f"- Support: {class_data['support']}\n\n")
+                    f.write(f"- Support: {class_data['support']}\n")
+                    
+                    # Estadísticas de error de reconstrucción
+                    error_stats = results.get('error_statistics', {})
+                    if f"class_{class_id}_error_mean" in error_stats:
+                        f.write(f"- Error Reconstrucción Medio: {error_stats[f'class_{class_id}_error_mean']:.4f}\n")
+                        f.write(f"- Error Reconstrucción Std: {error_stats[f'class_{class_id}_error_std']:.4f}\n")
+                    f.write("\n")
             
             f.write("## Matriz de Confusión\n")
             cm = results['confusion_matrix']
@@ -215,8 +236,15 @@ class FrictionDetectionPipeline:
                 f.write(f"  {i}      {row[0]:4d} {row[1]:4d} {row[2]:4d}\n")
             f.write("```\n\n")
             
+            f.write("## Información del Threshold\n")
+            threshold_meta = results.get('threshold_metadata', {})
+            if threshold_meta:
+                f.write(f"- **Quantile usado**: {threshold_meta.get('quantile', 'N/A'):.3f}\n")
+                f.write(f"- **Muestras de validación**: {threshold_meta.get('validation_samples', 'N/A')}\n")
+                f.write(f"- **Timestamp calibración**: {threshold_meta.get('timestamp', 'N/A')}\n")
+                f.write(f"- **Random seed**: {threshold_meta.get('random_seed', 'N/A')}\n\n")
+            
             f.write("## Análisis de Errores\n")
-            # Análisis de casos mal clasificados
             y_true = results['true_labels']
             y_pred = results['predictions']
             
@@ -236,6 +264,12 @@ class FrictionDetectionPipeline:
             
             for class_id, stats in errors_by_class.items():
                 f.write(f"- **Clase {class_id}**: {stats['errors']}/{stats['total']} errores (Accuracy: {stats['accuracy']:.3f})\n")
+            
+            f.write("\n## Metodología\n")
+            f.write("- **Entrenamiento**: Autoencoder entrenado solo en muestras con friction_score ∈ {0,1}\n")
+            f.write("- **Detección OOD**: Muestras con error de reconstrucción > threshold → friction_score = 2\n")
+            f.write("- **Clasificación 0 vs 1**: Regresión logística en embeddings para muestras con error ≤ threshold\n")
+            f.write("- **Calibración**: Threshold seleccionado en validación maximizando F1-macro\n")
         
         logger.info(f"Reporte detallado guardado en {report_file}")
     
