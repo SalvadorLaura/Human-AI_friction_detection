@@ -105,10 +105,14 @@ class DataFactory:
         # Manejar tipos numpy escalares
         elif isinstance(v, (np.integer, np.floating)):
             return v.item()
-        # Manejar valores pandas NA solo para tipos escalares
-        elif not isinstance(v, (list, dict)) and pd.isna(v):
-            return None
+        # Para valores escalares, verificar si es NA usando try/except
         else:
+            try:
+                if pd.isna(v):
+                    return None
+            except (ValueError, TypeError):
+                # Si pd.isna() falla, el valor no es NA
+                pass
             return v
     
     def show_sample_rows(self, df: pd.DataFrame, n_rows: int = 2):
