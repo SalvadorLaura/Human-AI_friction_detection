@@ -104,10 +104,17 @@ class DataFactory:
         
         for i in range(min(n_rows, len(df))):
             row_dict = df.iloc[i].to_dict()
-            # Convertir NaN a null para JSON válido
-            row_dict = {k: (None if pd.isna(v) else v) for k, v in row_dict.items()}
+            # Convertir NaN a null para JSON válido, manejando arrays
+            clean_dict = {}
+            for k, v in row_dict.items():
+                if pd.isna(v):
+                    clean_dict[k] = None
+                elif isinstance(v, np.ndarray):
+                    clean_dict[k] = v.tolist() if v.size > 0 else None
+                else:
+                    clean_dict[k] = v
             print(f"Fila {i+1}:")
-            print(json.dumps(row_dict, ensure_ascii=False, indent=2))
+            print(json.dumps(clean_dict, ensure_ascii=False, indent=2))
             print("-"*60)
     
     def save_jsonl(self, df: pd.DataFrame, filepath: str):
@@ -116,9 +123,16 @@ class DataFactory:
         
         with open(filepath, 'w', encoding='utf-8') as f:
             for _, row in df.iterrows():
-                # Convertir NaN a null para JSON válido
-                row_dict = {k: (None if pd.isna(v) else v) for k, v in row.to_dict().items()}
-                f.write(json.dumps(row_dict, ensure_ascii=False) + '\n')
+                # Convertir NaN a null para JSON válido, manejando arrays
+                clean_dict = {}
+                for k, v in row.to_dict().items():
+                    if pd.isna(v):
+                        clean_dict[k] = None
+                    elif isinstance(v, np.ndarray):
+                        clean_dict[k] = v.tolist() if v.size > 0 else None
+                    else:
+                        clean_dict[k] = v
+                f.write(json.dumps(clean_dict, ensure_ascii=False) + '\n')
         
         logger.info(f"Archivo guardado exitosamente: {len(df)} filas")
     
