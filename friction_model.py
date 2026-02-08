@@ -23,6 +23,21 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 import logging
 
+# Import JSON utils with fallback
+try:
+    from utils.json_utils import to_jsonable, safe_json_dump
+except ImportError:
+    # Fallback implementation if utils not available
+    def to_jsonable(obj):
+        if hasattr(obj, 'item'):  # numpy/pandas scalars
+            return obj.item()
+        elif hasattr(obj, 'tolist'):  # numpy arrays
+            return obj.tolist()
+        return obj
+    
+    def safe_json_dump(obj, fp, **kwargs):
+        json.dump(to_jsonable(obj), fp, **kwargs)
+
 logger = logging.getLogger(__name__)
 
 @dataclass
@@ -413,7 +428,7 @@ class FrictionAutoencoderDetector:
         
         # Guardar threshold y metadata
         with open(os.path.join(output_dir, "threshold.json"), "w", encoding="utf-8") as f:
-            json.dump(self.threshold_metadata, f, indent=2, ensure_ascii=False)
+            safe_json_dump(self.threshold_metadata, f, indent=2, ensure_ascii=False)
         
         # Guardar configuración
         config_dict = {
@@ -427,7 +442,7 @@ class FrictionAutoencoderDetector:
         }
         
         with open(os.path.join(output_dir, "model_config.json"), "w", encoding="utf-8") as f:
-            json.dump(config_dict, f, indent=2)
+            safe_json_dump(config_dict, f, indent=2)
         
         logger.info(f"Modelo completo guardado en {output_dir}")
     
@@ -594,7 +609,7 @@ def main():
     
     # Guardar resultados
     with open("autoencoder_evaluation_results.json", "w", encoding="utf-8") as f:
-        json.dump(results, f, indent=2, ensure_ascii=False)
+        safe_json_dump(results, f, indent=2, ensure_ascii=False)
     
     logger.info("Entrenamiento y evaluación de autoencoder completados")
 

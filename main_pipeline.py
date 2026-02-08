@@ -14,6 +14,7 @@ from pathlib import Path
 
 from data_preprocessing import EmoWOZPreprocessor
 from friction_model import FrictionAutoencoderDetector, ModelConfig
+from utils.json_utils import to_jsonable, safe_json_dump
 
 # Configurar logging
 logging.basicConfig(
@@ -98,8 +99,18 @@ class FrictionDetectionPipeline:
         
         # 5. Guardar estadísticas
         stats_file = os.path.join(data_dir, "preprocessing_stats.json")
+        
+        # Early safety check for JSON serialization
+        try:
+            json.dumps(to_jsonable(stats))
+            logger.info("✓ Stats JSON serialization test passed")
+        except Exception as e:
+            logger.error(f"❌ Stats JSON serialization failed: {e}")
+            logger.error(f"Stats keys: {list(stats.keys()) if isinstance(stats, dict) else type(stats)}")
+            raise ValueError(f"Cannot serialize preprocessing stats to JSON: {e}")
+        
         with open(stats_file, "w", encoding="utf-8") as f:
-            json.dump(stats, f, indent=2, ensure_ascii=False)
+            safe_json_dump(stats, f, indent=2, ensure_ascii=False)
         
         logger.info("Preprocesamiento completado")
         return files
@@ -176,7 +187,7 @@ class FrictionDetectionPipeline:
         # Guardar resultados
         results_file = os.path.join(self.output_dir, "evaluation_results.json")
         with open(results_file, "w", encoding="utf-8") as f:
-            json.dump(results, f, indent=2, ensure_ascii=False)
+            safe_json_dump(results, f, indent=2, ensure_ascii=False)
         
         # Crear reporte detallado
         self.create_detailed_report(results, test_df)
@@ -192,7 +203,7 @@ class FrictionDetectionPipeline:
             f.write(f"# Reporte de Evaluación Autoencoder - Experimento {self.timestamp}\n\n")
             
             f.write("## Configuración del Experimento\n")
-            f.write(f"```json\n{json.dumps(self.config, indent=2)}\n```\n\n")
+            f.write(f"```json\n{json.dumps(to_jsonable(self.config), indent=2)}\n```\n\n")
             
             f.write("## Métricas Generales\n")
             f.write(f"- **Accuracy General**: {results['overall_accuracy']:.3f}\n")
