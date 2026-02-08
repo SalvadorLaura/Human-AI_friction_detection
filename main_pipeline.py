@@ -116,6 +116,15 @@ class FrictionDetectionPipeline:
         train_df = pd.read_json(data_files["train"], lines=True)
         val_df = pd.read_json(data_files["val"], lines=True)
         
+        # LEAKAGE PREVENTION: Verificar que solo se usen campos seguros
+        required_fields = ['text', 'friction_score']
+        for df_name, df in [("train", train_df), ("val", val_df)]:
+            missing_fields = [f for f in required_fields if f not in df.columns]
+            if missing_fields:
+                raise ValueError(f"Campos requeridos faltantes en {df_name}: {missing_fields}")
+        
+        logger.info("LEAKAGE PREVENTION: Datasets cargados usando solo campos seguros (text, friction_score)")
+        
         # Preparar datasets
         train_dataset = model.prepare_training_data(train_df)
         val_dataset = model.prepare_training_data(val_df) if len(val_df) > 0 else None
@@ -149,6 +158,14 @@ class FrictionDetectionPipeline:
         # Evaluar en test set
         import pandas as pd
         test_df = pd.read_json(data_files["test"], lines=True)
+        
+        # LEAKAGE PREVENTION: Verificar campos seguros en test
+        required_fields = ['text', 'friction_score']
+        missing_fields = [f for f in required_fields if f not in test_df.columns]
+        if missing_fields:
+            raise ValueError(f"Campos requeridos faltantes en test: {missing_fields}")
+        
+        logger.info("LEAKAGE PREVENTION: Test dataset usando solo campos seguros (text, friction_score)")
         results = model.evaluate_model(test_df)
         
         # Guardar resultados

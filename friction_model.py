@@ -81,12 +81,18 @@ class ImprovedCrossEncoder:
         ]
         rubric_labels = np.array([r["friction_level"] for r in self.rubrics], dtype=int)
         
-        # Generar pares
+        # Generar pares - SOLO usando texto como input para prevenir leakage
         pair_text1, pair_text2, pair_labels = [], [], []
         
         for _, row in train_df.iterrows():
-            text = row["text"]
-            gold_label = int(row["friction_score"])
+            # LEAKAGE PREVENTION: Solo usar 'text' como input, excluir campos que podrían filtrar información del target
+            # Campos excluidos por riesgo de leakage:
+            # - final_emotion, final_sentiment: anotaciones post-procesadas correlacionadas con fricción
+            # - dialog_act, span_info: anotaciones detalladas que podrían codificar patrones de fricción
+            # - assistant_id, user_id: podrían crear leakage si mismos usuarios aparecen en múltiples splits
+            # - turn_id: podría filtrar patrones de posición conversacional relacionados con fricción
+            text = row["text"]  # SOLO el texto conversacional como input legítimo
+            gold_label = int(row["friction_score"])  # friction_score SOLO como target, nunca como input
             
             for rt, rl in zip(rubric_texts, rubric_labels):
                 pair_text1.append(text)
@@ -108,6 +114,7 @@ class ImprovedCrossEncoder:
         })
         
         logger.info(f"Dataset de entrenamiento creado: {len(dataset)} pares")
+        logger.info("LEAKAGE PREVENTION: Solo usando 'text' como input, excluyendo campos de anotación")
         return dataset
     
     def tokenize_function(self, examples):
@@ -250,8 +257,9 @@ class ImprovedCrossEncoder:
     
     def evaluate_model(self, test_df: pd.DataFrame) -> Dict:
         """Evalúa el modelo en datos de test."""
-        texts = test_df["text"].tolist()
-        y_true = test_df["friction_score"].astype(int).tolist()
+        # LEAKAGE PREVENTION: Solo usar 'text' como input, friction_score solo como target
+        texts = test_df["text"].tolist()  # Solo texto como input legítimo
+        y_true = test_df["friction_score"].astype(int).tolist()  # friction_score solo como target
         
         y_pred, confidence = self.predict_friction(texts)
         
@@ -278,6 +286,7 @@ class ImprovedCrossEncoder:
         }
         
         logger.info(f"Evaluación completada - Accuracy: {results['overall_accuracy']:.3f}")
+        logger.info("LEAKAGE PREVENTION: Evaluación usando solo 'text' como input")
         return results
 
 def main():
