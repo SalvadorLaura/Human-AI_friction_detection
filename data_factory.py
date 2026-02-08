@@ -107,10 +107,10 @@ class DataFactory:
             # Convertir NaN a null para JSON válido, manejando arrays
             clean_dict = {}
             for k, v in row_dict.items():
-                if pd.isna(v):
-                    clean_dict[k] = None
-                elif isinstance(v, np.ndarray):
+                if isinstance(v, np.ndarray):
                     clean_dict[k] = v.tolist() if v.size > 0 else None
+                elif pd.isna(v):
+                    clean_dict[k] = None
                 else:
                     clean_dict[k] = v
             print(f"Fila {i+1}:")
@@ -126,10 +126,10 @@ class DataFactory:
                 # Convertir NaN a null para JSON válido, manejando arrays
                 clean_dict = {}
                 for k, v in row.to_dict().items():
-                    if pd.isna(v):
-                        clean_dict[k] = None
-                    elif isinstance(v, np.ndarray):
+                    if isinstance(v, np.ndarray):
                         clean_dict[k] = v.tolist() if v.size > 0 else None
+                    elif pd.isna(v):
+                        clean_dict[k] = None
                     else:
                         clean_dict[k] = v
                 f.write(json.dumps(clean_dict, ensure_ascii=False) + '\n')

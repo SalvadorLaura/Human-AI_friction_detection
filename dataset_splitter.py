@@ -76,22 +76,73 @@ class DatasetSplitter:
         conversations = list(conversation_labels.keys())
         labels = [conversation_labels[conv] for conv in conversations]
         
-        # Primera división: train vs (val + test)
-        train_convs, temp_convs, train_labels, temp_labels = train_test_split(
-            conversations, labels,
-            test_size=(self.val_ratio + self.test_ratio),
-            stratify=labels,
-            random_state=self.random_state
-        )
+        # Verificar si hay suficientes muestras para estratificación
+        from collections import Counter
+        label_counts = Counter(labels)
+        min_samples = min(label_counts.values())
         
-        # Segunda división: val vs test
-        val_size = self.val_ratio / (self.val_ratio + self.test_ratio)
-        val_convs, test_convs, _, _ = train_test_split(
-            temp_convs, temp_labels,
-            test_size=(1 - val_size),
-            stratify=temp_labels,
-            random_state=self.random_state
-        )
+        if min_samples < 2 or len(conversations) < 3:
+            logger.warning(f"Muy pocas conversaciones ({len(conversations)}) o clases con pocas muestras (min: {min_samples})")
+            logger.warning("Usando división simple sin estratificación")
+            
+            # División simple sin estratificación
+            train_convs, temp_convs = train_test_split(
+                conversations,
+                test_size=(self.val_ratio + self.test_ratio),
+                random_state=self.random_state
+            )
+            
+            if len(temp_convs) >= 2:
+                val_size = self.val_ratio / (self.val_ratio + self.test_ratio)
+                val_convs, test_convs = train_test_split(
+                    temp_convs,
+                    test_size=(1 - val_size),
+                    random_state=self.random_state
+                )
+            else:
+                # Si hay muy pocas conversaciones, asignar todo a val
+                val_convs = temp_convs
+                test_convs = []
+        else:
+            # División estratificada normal
+            try:
+                # Primera división: train vs (val + test)
+                train_convs, temp_convs, train_labels, temp_labels = train_test_split(
+                    conversations, labels,
+                    test_size=(self.val_ratio + self.test_ratio),
+                    stratify=labels,
+                    random_state=self.random_state
+                )
+                
+                # Segunda división: val vs test
+                val_size = self.val_ratio / (self.val_ratio + self.test_ratio)
+                val_convs, test_convs, _, _ = train_test_split(
+                    temp_convs, temp_labels,
+                    test_size=(1 - val_size),
+                    stratify=temp_labels,
+                    random_state=self.random_state
+                )
+            except ValueError as e:
+                logger.warning(f"Error en estratificación: {e}")
+                logger.warning("Fallback a división simple")
+                
+                # Fallback a división simple
+                train_convs, temp_convs = train_test_split(
+                    conversations,
+                    test_size=(self.val_ratio + self.test_ratio),
+                    random_state=self.random_state
+                )
+                
+                if len(temp_convs) >= 2:
+                    val_size = self.val_ratio / (self.val_ratio + self.test_ratio)
+                    val_convs, test_convs = train_test_split(
+                        temp_convs,
+                        test_size=(1 - val_size),
+                        random_state=self.random_state
+                    )
+                else:
+                    val_convs = temp_convs
+                    test_convs = []
         
         logger.info(f"División completada:")
         logger.info(f"  Train: {len(train_convs)} conversaciones")
@@ -185,10 +236,10 @@ class DatasetSplitter:
                 # Convertir NaN a null para JSON válido, manejando arrays
                 clean_dict = {}
                 for k, v in row.to_dict().items():
-                    if pd.isna(v):
-                        clean_dict[k] = None
-                    elif isinstance(v, np.ndarray):
+                    if isinstance(v, np.ndarray):
                         clean_dict[k] = v.tolist() if v.size > 0 else None
+                    elif pd.isna(v):
+                        clean_dict[k] = None
                     else:
                         clean_dict[k] = v
                 f.write(json.dumps(clean_dict, ensure_ascii=False) + '\n')
