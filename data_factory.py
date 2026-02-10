@@ -15,6 +15,27 @@ import numpy as np
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+def clean_value_for_json(v):
+    # 1. Arrays numpy (siempre primero)
+    if isinstance(v, np.ndarray):
+        return v.tolist() if v.size > 0 else None
+
+    # 2. Escalares numpy
+    if isinstance(v, (np.integer, np.floating)):
+        return v.item()
+
+    # 3. None explícito
+    if v is None:
+        return None
+
+    # 4. NaN pandas (solo escalares)
+    if isinstance(v, float) and pd.isna(v):
+        return None
+
+    # 5. Todo lo demás
+    return v
+
+
 class DataFactory:
     """Factory para fusionar datasets con auditoría completa"""
     

@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Smooth Opening Request",
+    "definition": "The user starts with a clear and concise request, and no friction is present in the initial turn.",
+    "examples": "`User: \"need a hotel in nyc\"` — friction score: 0.0; no negative sentiment or emotional markers.",
+    "severity": null,
+    "friction_level": 0,
+    "source_model": "GPT-4o",
+    "source_file": "251206 rubros GPT4o (2).txt",
+    "rubric_id": "gpt4o_0000"
+  },
+  {
+    "name": "Assistant Misalignment Response",
+    "definition": "The assistant responds with a generic message unrelated to the user’s query, causing misalignment.",
+    "examples": "`Assistant: \"You are welcome. Is there anything else I can help you with today?\"` after hotel request. No actual hotel info given.",
+    "severity": "Medium",
+    "friction_level": 1,
+    "source_model": "GPT-4o",
+    "source_file": "251206 rubros GPT4o (2).txt",
+    "rubric_id": "gpt4o_0001"
+  },
+  {
+    "name": "Repeated Non-responsiveness",
+    "definition": "The assistant fails to respond meaningfully in repeated turns, increasing user frustration.",
+    "examples": "User asks for a restaurant near Macy’s, assistant replies “You are more than welcome!” with no help.",
+    "severity": "Medium",
+    "friction_level": 1,
+    "source_model": "GPT-4o",
+    "source_file": "251206 rubros GPT4o (2).txt",
+    "rubric_id": "gpt4o_0002"
+  },
+  {
+    "name": "Escalation Due to Lack of Help",
+    "definition": "User expresses confusion or seeks clarification when the assistant repeatedly fails to assist.",
+    "examples": "`User: \"can you help\"` — emotional markers increase (emotion: 2.0), friction score rises to 1.0.",
+    "severity": "Medium",
+    "friction_level": 1,
+    "source_model": "GPT-4o",
+    "source_file": "251206 rubros GPT4o (2).txt",
+    "rubric_id": "gpt4o_0003"
+  },
+  {
+    "name": "Hallucinated/Irrelevant Output",
+    "definition": "Assistant gives a totally unrelated answer (different city/service), leading to user anger.",
+    "examples": "Assistant replies with “Parkside, Cambridge...” when asked for help in NYC; includes phone and address info for unrelated police service.",
+    "severity": "High",
+    "friction_level": 2,
+    "source_model": "GPT-4o",
+    "source_file": "251206 rubros GPT4o (2).txt",
+    "rubric_id": "gpt4o_0004"
+  },
+  {
+    "name": "Explicit User Frustration",
+    "definition": "User becomes openly hostile, using accusatory or emotionally charged language.",
+    "examples": "`User: \"your horrible and not helpful at all\"` — emotion: 4.0 (very high), friction: 2.0",
+    "severity": "High",
+    "friction_level": 2,
+    "source_model": "GPT-4o",
+    "source_file": "251206 rubros GPT4o (2).txt",
+    "rubric_id": "gpt4o_0005"
+  },
+  {
+    "name": "Default Farewell in High-Tension",
+    "definition": "Assistant gives a generic polite farewell despite strong user frustration, suggesting a lack of empathy or contextual awareness.",
+    "examples": "`Assistant: \"Thank you for contacting us and have a nice day\"` — delivered after being insulted.",
+    "severity": "Medium",
+    "friction_level": 2,
+    "source_model": "GPT-4o",
+    "source_file": "251206 rubros GPT4o (2).txt",
+    "rubric_id": "gpt4o_0006"
+  },
+  {
+    "name": "Emotionally Flat but Functional Closure",
+    "definition": "Assistant maintains politeness despite user aggression, avoiding further escalation.",
+    "examples": "Assistant ends without engaging in confrontation or defending itself.",
+    "severity": "Low",
+    "friction_level": null,
+    "source_model": "GPT-4o",
+    "source_file": "251206 rubros GPT4o (2).txt",
+    "rubric_id": "gpt4o_0007"
+  },
+  {
+    "name": "The assistant provides responses that are irrelevant to the user’s request",
+    "definition": "causing confusion.",
+    "examples": "Assistant: \"You are welcome. Is there anything else I can help you with today?\" (in response to \"need a hotel in nyc\"); \"You are more than welcome!.\" (in response to \"need a good restaurant near Macy's in nyc\")",
+    "severity": "Low",
+    "friction_level": 1,
+    "source_model": "Mistral",
+    "source_file": "251206 rubros Mistral (2).txt",
+    "rubric_id": "mistral_0000"
+  },
+  {
+    "name": "The user expresses dissatisfaction due to unmet needs and irrelevant responses.",
+    "definition": "User: \"can you help\"; \"you're horrible and not helpful at all\"",
+    "examples": "High",
+    "severity": "2",
+    "friction_level": null,
+    "source_model": "Mistral",
+    "source_file": "251206 rubros Mistral (2).txt",
+    "rubric_id": "mistral_0001"
+  },
+  {
+    "name": "The assistant ends the conversation politely",
+    "definition": "regardless of the interaction quality.",
+    "examples": "Assistant: \"Thank you for contacting us and have a nice day.\"",
+    "severity": null,
+    "friction_level": 0,
+    "source_model": "Mistral",
+    "source_file": "251206 rubros Mistral (2).txt",
+    "rubric_id": "mistral_0002"
+  },
+  {
+    "name": "Error Factual de Desalineación de Dominio",
+    "definition": "El asistente ignora el contexto geográfico o temático explícito del usuario y proporciona información incoherente de un dominio o ubicación diferente, lo que resulta en un fallo de la tarea grave.",
+    "examples": "El usuario pide un hotel en \"nyc\" y el asistente responde con una dirección o información de \"Cambridge\".",
+    "severity": "High",
+    "friction_level": 2,
+    "source_model": "Gemini",
+    "source_file": "251206 rubros Gemini (2).txt",
+    "rubric_id": "gemini_0000"
+  },
+  {
+    "name": "Anulación Activa de la Intención del Usuario",
+    "definition": "El asistente ignora una negativa o instrucción explícita del usuario a realizar una acción y procede a declarar que ejecutará o ha ejecutado dicha acción de forma unilateral, lo que provoca una grave pérdida de control por parte del usuario.",
+    "examples": "El usuario dice \"no\" a una reserva, y el asistente responde: \"I will go ahead and book that now.\".",
+    "severity": "High",
+    "friction_level": 2,
+    "source_model": "Gemini",
+    "source_file": "251206 rubros Gemini (2).txt",
+    "rubric_id": "gemini_0001"
+  },
+  {
+    "name": "Bloqueo Conversacional y Cierre Prematuro",
+    "definition": "El asistente responde a solicitudes de tarea válidas y abiertas con frases genéricas de bienvenida o de fin de conversación, intentando finalizar la interacción antes de que la tarea haya comenzado o se haya completado.",
+    "examples": "El asistente responde \"You are welcome . Is there anything else I can help you with today ?\" a una solicitud inicial para un hotel.",
+    "severity": "High",
+    "friction_level": 2,
+    "source_model": "Gemini",
+    "source_file": "251206 rubros Gemini (2).txt",
+    "rubric_id": "gemini_0002"
+  },
+  {
+    "name": "Pérdida de Seguimiento del Slot Repetitiva",
+    "definition": "El asistente pierde el rastro del estado del diálogo y solicita repetidamente piezas de información (slots) que el usuario ya ha proporcionado con éxito dentro de la misma subtarea, causando frustración.",
+    "examples": "El asistente pregunta por el punto de partida del tren después de que el usuario lo ha proporcionado en un turno anterior.",
+    "severity": "Medium",
+    "friction_level": 1,
+    "source_model": "Gemini",
+    "source_file": "251206 rubros Gemini (2).txt",
+    "rubric_id": "gemini_0003"
+  },
+  {
+    "name": "Respuesta Nula o Información Incompleta",
+    "definition": "El asistente proporciona una respuesta vacía, una entidad de valor \"none\" o información fundamentalmente incompleta (como una dirección sin detalles) que obliga al usuario a repetir o reformular la consulta.",
+    "examples": "El asistente produce una respuesta vacía (\"\") lo que fuerza la repetición del usuario, o el asistente responde \"The name is none .\" a una solicitud.",
+    "severity": "Medium",
+    "friction_level": 1,
+    "source_model": "Gemini",
+    "source_file": "251206 rubros Gemini (2).txt",
+    "rubric_id": "gemini_0004"
+  },
+  {
+    "name": "Recomendación Relevante Inmediata",
+    "definition": "El asistente utiliza eficazmente las restricciones iniciales del usuario para sugerir una entidad específica y relevante (por ejemplo, un restaurante) que es aceptada de inmediato por el usuario, estableciendo un progreso fluido.",
+    "examples": "El usuario pregunta por un restaurante de comida \"thai\", y el asistente ofrece \"sala thong\", lo que es aceptado sin más preguntas.",
+    "severity": null,
+    "friction_level": 0,
+    "source_model": "Gemini",
+    "source_file": "251206 rubros Gemini (2).txt",
+    "rubric_id": "gemini_0005"
+  },
+  {
+    "name": "Recolección de Parámetros de Tarea Coherente",
+    "definition": "El asistente responde a la solicitud de una tarea compleja (como un tren) con un conjunto lógico y eficiente de preguntas para recopilar todos los parámetros necesarios (slots), manteniendo un flujo de datos claro y estructurado.",
+    "examples": "El asistente, tras la solicitud de un tren, pregunta por el tiempo de llegada y salida en un solo turno de forma clara.",
+    "severity": null,
+    "friction_level": 0,
+    "source_model": "Gemini",
+    "source_file": "251206 rubros Gemini (2).txt",
+    "rubric_id": "gemini_0006"
+  }
+]
