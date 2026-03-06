@@ -1,0 +1,36 @@
+import os
+import pandas as pd
+import matplotlib.pyplot as plt
+
+RUN_ID = "20260221_115230"
+BASE_PATH = f"experiments/{RUN_ID}/runs"
+
+rows = []
+
+for d in os.listdir(BASE_PATH):
+    if d.startswith("BIN_AE_q_"):
+        summary_path = os.path.join(BASE_PATH, d, "metrics.json")
+        if os.path.exists(summary_path):
+            m = pd.read_json(summary_path, typ="series")
+            rows.append({
+                "q": float(d.split("_")[3]),
+                "recall": m["test_recall"],
+                "f1": m["test_f1"]
+            })
+
+df = pd.DataFrame(rows).sort_values("q")
+
+fig, ax1 = plt.subplots()
+
+ax1.plot(df["q"], df["recall"], marker="o")
+ax1.set_xlabel("Quantile q")
+ax1.set_ylabel("Recall (friction)")
+
+ax2 = ax1.twinx()
+ax2.plot(df["q"], df["f1"], marker="s")
+ax2.set_ylabel("F1 (friction)")
+
+plt.title("Binary AE – Recall and F1 vs Threshold Quantile")
+plt.tight_layout()
+plt.savefig("threshold_curve.png", dpi=300)
+plt.show()

@@ -189,7 +189,6 @@ def run_family_a_lr(
 
     class_weight = {0: 1.0, 1: 1.0, 2: float(w2)}
     clf = LogisticRegression(
-        multi_class="multinomial",
         solver="lbfgs",
         max_iter=2000,
         class_weight=class_weight,
@@ -568,15 +567,29 @@ def main() -> int:
 
     ap.add_argument("--seed", type=int, default=42)
 
-    # Grids (defaults match what you asked earlier)
+    # Grids
     ap.add_argument("--grid-w2", default="1,2,3,5,8,13", help="Comma-separated w2 values for Family A")
     ap.add_argument("--grid-q", default="0.90,0.93,0.95,0.97,0.98,0.99,0.995", help="Comma-separated quantiles for Family B")
+
+    # Control what to run + reuse a previous run folder (to reuse embeddings)
+    ap.add_argument(
+    "--only-family",
+    choices=["A", "B", "both"],
+    default="both",
+    help="Run only one family: A, B, or both"
+    )
+    ap.add_argument(
+    "--reuse-run-id",
+    default=None,
+    help="Reuse an existing run_id folder inside --outdir (to reuse cached embeddings and/or append runs)"
+    )
+
 
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
-    run_id = now_id()
+    run_id = args.reuse_run_id if args.reuse_run_id else now_id()
     base_out = Path(args.outdir) / run_id
     runs_dir = base_out / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
@@ -601,6 +614,14 @@ def main() -> int:
     ensure_cols(df_va, ["text", "friction_score"], "val")
     ensure_cols(df_te, ["text", "friction_score"], "test")
 
+    df_tr = df_tr[df_tr["speaker"] == "user"].copy()
+    df_va = df_va[df_va["speaker"] == "user"].copy()
+    df_te = df_te[df_te["speaker"] == "user"].copy()
+
+    assert df_tr["friction_score"].notna().all()
+    assert df_va["friction_score"].notna().all()
+    assert df_te["friction_score"].notna().all()
+
     # Clean labels
     y_train = df_tr["friction_score"].astype(int).to_numpy()
     y_val = df_va["friction_score"].astype(int).to_numpy()
@@ -618,9 +639,44 @@ def main() -> int:
     log_line(embed_log, f"Device={device}")
     log_line(embed_log, f"Embedding train/val/test with {args.model_name}")
 
-    X_train = embed_texts(df_tr["text"].astype(str).tolist(), args.model_name, args.max_length, args.batch_size, device, embed_log)
-    X_val = embed_texts(df_va["text"].astype(str).tolist(), args.model_name, args.max_length, args.batch_size, device, embed_log)
-    X_test = embed_texts(df_te["text"].astype(str).tolist(), args.model_name, args.max_length, args.batch_size, device, embed_log)
+    # --- Embedding with caching per split ---
+
+    train_emb_path = base_out / "X_train.npy"
+    val_emb_path = base_out / "X_val.npy"
+    test_emb_path = base_out / "X_test.npy"
+
+    if train_emb_path.exists():
+        log_line(embed_log, "Loading cached train embeddings")
+        X_train = np.load(train_emb_path)
+    else:
+        X_train = embed_texts(
+            df_tr["text"].astype(str).tolist(),
+            args.model_name, args.max_length, args.batch_size,
+            device, embed_log
+        )
+        np.save(train_emb_path, X_train)
+
+    if val_emb_path.exists():
+        log_line(embed_log, "Loading cached val embeddings")
+        X_val = np.load(val_emb_path)
+    else:
+        X_val = embed_texts(
+            df_va["text"].astype(str).tolist(),
+            args.model_name, args.max_length, args.batch_size,
+            device, embed_log
+        )
+        np.save(val_emb_path, X_val)
+
+    if test_emb_path.exists():
+        log_line(embed_log, "Loading cached test embeddings")
+        X_test = np.load(test_emb_path)
+    else:
+        X_test = embed_texts(
+            df_te["text"].astype(str).tolist(),
+            args.model_name, args.max_length, args.batch_size,
+            device, embed_log
+        )
+        np.save(test_emb_path, X_test)
 
     # Parse grids
     w2_values = [float(x.strip()) for x in args.grid_w2.split(",") if x.strip()]
@@ -660,59 +716,65 @@ def main() -> int:
     write_json(base_out / "config_used.json", manifest)
 
     # Run Family A
-    for w2 in w2_values:
-        run_name = f"A_lr_w2_{w2}".replace(".", "_")
-        run_dir = runs_dir / run_name
-        run_dir.mkdir(parents=True, exist_ok=True)
-        log_path = run_dir / "pipeline.log"
-        write_json(run_dir / "config_used.json", {"family": "A", "w2": w2, **manifest})
+ 
+    if args.only_family in ["A", "both"]:
+        for w2 in w2_values:
+            run_name = f"A_lr_w2_{w2}".replace(".", "_")
+            run_dir = runs_dir / run_name
+            run_dir.mkdir(parents=True, exist_ok=True)
+            log_path = run_dir / "pipeline.log"
+            write_json(run_dir / "config_used.json", {"family": "A", "w2": w2, **manifest})
 
-        try:
-            m = run_family_a_lr(
-                X_train, y_train,
-                X_val, y_val,
-                X_test, y_test,
-                w2=w2,
-                run_dir=run_dir,
-                log_path=log_path,
-                seed=args.seed,
-            )
-            m["run_name"] = run_name
-            all_metrics.append(m)
-        except Exception as e:
-            log_line(log_path, f"[A] FAILED w2={w2} | {repr(e)}")
-            write_json(run_dir / "metrics.json", {"run_name": run_name, "family": "A_supervised_3class", "status": "failed", "error": repr(e)})
+            try:
+                m = run_family_a_lr(
+                    X_train, y_train,
+                    X_val, y_val,
+                    X_test, y_test,
+                    w2=w2,
+                    run_dir=run_dir,
+                    log_path=log_path,
+                    seed=args.seed,
+                )
+                m["run_name"] = run_name
+                all_metrics.append(m)
+            except Exception as e:
+                log_line(log_path, f"[A] FAILED w2={w2} | {repr(e)}")
+                write_json(run_dir / "metrics.json", {"run_name": run_name, "family": "A_supervised_3class", "status": "failed", "error": repr(e)})
+
 
     # Run Family B
-    for q in q_values:
-        run_name = f"B_ae_ood_q_{q}".replace(".", "_")
-        run_dir = runs_dir / run_name
-        run_dir.mkdir(parents=True, exist_ok=True)
-        log_path = run_dir / "pipeline.log"
-        write_json(run_dir / "config_used.json", {"family": "B", "q": q, **manifest})
+    # Run Family B
+    if args.only_family in ["B", "both"]:
+        for q in q_values:
+            run_name = f"B_ae_ood_q_{q}".replace(".", "_")
+            run_dir = runs_dir / run_name
+            run_dir.mkdir(parents=True, exist_ok=True)
+            log_path = run_dir / "pipeline.log"
+            write_json(run_dir / "config_used.json", {"family": "B", "q": q, **manifest})
 
-        try:
-            m = run_family_b_ae_ood(
-                X_train, y_train,
-                X_val, y_val,
-                X_test, y_test,
-                q=q,
-                ae_hidden=args.ae_hidden,
-                ae_latent=args.ae_latent,
-                ae_dropout=args.ae_dropout,
-                ae_lr=args.ae_lr,
-                ae_epochs=args.ae_epochs,
-                batch_size=args.batch_size,
-                run_dir=run_dir,
-                log_path=log_path,
-                seed=args.seed,
-                device=device,
-            )
-            m["run_name"] = run_name
-            all_metrics.append(m)
-        except Exception as e:
-            log_line(log_path, f"[B] FAILED q={q} | {repr(e)}")
-            write_json(run_dir / "metrics.json", {"run_name": run_name, "family": "B_AE_OOD_train01", "status": "failed", "error": repr(e)})
+            try:
+                m = run_family_b_ae_ood(
+                    X_train, y_train,
+                    X_val, y_val,
+                    X_test, y_test,
+                    q=q,
+                    ae_hidden=args.ae_hidden,
+                    ae_latent=args.ae_latent,
+                    ae_dropout=args.ae_dropout,
+                    ae_lr=args.ae_lr,
+                    ae_epochs=args.ae_epochs,
+                    batch_size=args.batch_size,
+                    run_dir=run_dir,
+                    log_path=log_path,
+                    seed=args.seed,
+                    device=device,
+                )
+                m["run_name"] = run_name
+                all_metrics.append(m)
+            except Exception as e:
+                log_line(log_path, f"[B] FAILED q={q} | {repr(e)}")
+                write_json(run_dir / "metrics.json", {"run_name": run_name, "family": "B_AE_OOD_train01", "status": "failed", "error": repr(e)})
+
 
     # Aggregate report
     if all_metrics:
