@@ -1,0 +1,14 @@
+2026-03-02 08:40:09 | Device=cpu
+2026-03-02 08:40:09 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-03-02 08:40:09 | Loading tokenizer/model: microsoft/deberta-v3-base
+2026-03-02 08:40:41 | Embedded 8/8658
+2026-03-02 08:43:18 | Embedded 408/8658
+2026-03-02 08:45:57 | Embedded 808/8658
+2026-03-02 08:48:29 | Embedded 1208/8658
+2026-03-02 08:51:12 | Embedded 1608/8658
+2026-03-02 08:53:49 | Embedded 2008/8658
+2026-03-02 08:56:18 | Embedded 2408/8658
+2026-03-02 08:59:01 | Embedded 2808/8658
+2026-03-02 09:01:34 | Embedded 3208/8658
+2026-03-02 09:04:12 | Embedded 3608/8658
+2026-03-02 09:06:58 | Embedded 4008/8658

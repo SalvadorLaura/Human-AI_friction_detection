@@ -1,0 +1,80 @@
+2026-02-21 11:52:31 | Device=cpu
+2026-02-21 11:52:31 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-02-21 11:52:31 | Loading tokenizer/model: microsoft/deberta-v3-base
+2026-02-21 11:53:09 | Embedded 8/8658
+2026-02-21 11:55:43 | Embedded 408/8658
+2026-02-21 11:58:21 | Embedded 808/8658
+2026-02-21 12:00:52 | Embedded 1208/8658
+2026-02-21 12:03:34 | Embedded 1608/8658
+2026-02-21 12:06:11 | Embedded 2008/8658
+2026-02-21 12:08:39 | Embedded 2408/8658
+2026-02-21 12:11:22 | Embedded 2808/8658
+2026-02-21 12:13:55 | Embedded 3208/8658
+2026-02-21 12:16:31 | Embedded 3608/8658
+2026-02-21 12:19:16 | Embedded 4008/8658
+2026-02-21 12:21:45 | Embedded 4408/8658
+2026-02-21 12:24:15 | Embedded 4808/8658
+2026-02-21 12:26:48 | Embedded 5208/8658
+2026-02-21 12:29:18 | Embedded 5608/8658
+2026-02-21 12:31:53 | Embedded 6008/8658
+2026-02-21 12:34:29 | Embedded 6408/8658
+2026-02-21 12:37:01 | Embedded 6808/8658
+2026-02-21 12:39:53 | Embedded 7208/8658
+2026-02-21 12:42:38 | Embedded 7608/8658
+2026-02-21 12:45:09 | Embedded 8008/8658
+2026-02-21 12:47:41 | Embedded 8408/8658
+2026-02-21 12:49:21 | Embeddings shape: (8658, 768)
+2026-02-21 12:49:21 | Loading tokenizer/model: microsoft/deberta-v3-base
+2026-02-21 12:49:27 | Embedded 8/1863
+2026-02-21 12:52:06 | Embedded 408/1863
+2026-02-21 12:54:53 | Embedded 808/1863
+2026-02-21 12:57:21 | Embedded 1208/1863
+2026-02-21 12:59:52 | Embedded 1608/1863
+2026-02-21 13:01:34 | Embeddings shape: (1863, 768)
+2026-02-21 13:01:34 | Loading tokenizer/model: microsoft/deberta-v3-base
+2026-02-21 13:01:39 | Embedded 8/1872
+2026-02-21 13:04:13 | Embedded 408/1872
+2026-02-21 13:06:47 | Embedded 808/1872
+2026-02-21 13:09:19 | Embedded 1208/1872
+2026-02-21 13:12:23 | Embedded 1608/1872
+2026-02-21 13:14:02 | Embeddings shape: (1872, 768)
+2026-02-21 19:21:39 | Device=cpu
+2026-02-21 19:21:39 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-02-21 19:21:39 | Loading cached train embeddings
+2026-02-21 19:21:39 | Loading cached val embeddings
+2026-02-21 19:21:39 | Loading cached test embeddings
+2026-02-21 19:29:21 | Device=cpu
+2026-02-21 19:29:21 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-02-21 19:29:21 | Loading cached train embeddings
+2026-02-21 19:29:21 | Loading cached val embeddings
+2026-02-21 19:29:21 | Loading cached test embeddings
+2026-02-21 19:35:21 | Device=cpu
+2026-02-21 19:35:21 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-02-21 19:35:21 | Loading cached train embeddings
+2026-02-21 19:35:21 | Loading cached val embeddings
+2026-02-21 19:35:21 | Loading cached test embeddings
+2026-02-21 19:53:40 | Device=cpu
+2026-02-21 19:53:40 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-02-21 19:53:40 | Loading cached train embeddings
+2026-02-21 19:53:40 | Loading cached val embeddings
+2026-02-21 19:53:40 | Loading cached test embeddings
+2026-02-21 19:53:57 | Device=cpu
+2026-02-21 19:53:57 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-02-21 19:53:57 | Loading cached train embeddings
+2026-02-21 19:53:57 | Loading cached val embeddings
+2026-02-21 19:53:57 | Loading cached test embeddings
+2026-02-21 19:54:23 | Device=cpu
+2026-02-21 19:54:23 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-02-21 19:54:23 | Loading cached train embeddings
+2026-02-21 19:54:23 | Loading cached val embeddings
+2026-02-21 19:54:23 | Loading cached test embeddings
+2026-02-21 20:20:47 | Device=cpu
+2026-02-21 20:20:47 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-02-21 20:20:47 | Loading cached train embeddings
+2026-02-21 20:20:47 | Loading cached val embeddings
+2026-02-21 20:20:47 | Loading cached test embeddings
+2026-02-21 20:28:27 | Device=cpu
+2026-02-21 20:28:27 | Embedding train/val/test with microsoft/deberta-v3-base
+2026-02-21 20:28:27 | Loading cached train embeddings
+2026-02-21 20:28:27 | Loading cached val embeddings
+2026-02-21 20:28:27 | Loading cached test embeddings

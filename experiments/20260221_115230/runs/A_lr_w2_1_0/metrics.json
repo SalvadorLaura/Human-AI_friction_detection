@@ -1,0 +1,6 @@
+{
+  "run_name": "A_lr_w2_1_0",
+  "family": "A_supervised_3class",
+  "status": "failed",
+  "error": "TypeError(\"LogisticRegression.__init__() got an unexpected keyword argument 'multi_class'\")"
+}

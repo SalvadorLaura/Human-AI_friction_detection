@@ -1,0 +1,48 @@
+{
+  "family": "B",
+  "q": 0.99,
+  "run_id": "20260302_093331",
+  "datasets": {
+    "train": "train_dataset.jsonl",
+    "val": "val_dataset.jsonl",
+    "test": "test_dataset.jsonl",
+    "train_n": 8658,
+    "val_n": 1863,
+    "test_n": 1872
+  },
+  "embedding": {
+    "model_name": "microsoft/deberta-v3-base",
+    "max_length": 256,
+    "batch_size": 8,
+    "device": "cpu",
+    "dim": 768
+  },
+  "grids": {
+    "w2": [
+      1.0,
+      2.0,
+      3.0,
+      5.0,
+      8.0,
+      13.0
+    ],
+    "q": [
+      0.9,
+      0.93,
+      0.95,
+      0.97,
+      0.98,
+      0.99,
+      0.995
+    ]
+  },
+  "ae_params": {
+    "epochs": 3,
+    "hidden": 256,
+    "latent": 128,
+    "dropout": 0.1,
+    "lr": 0.001
+  },
+  "seed": 42,
+  "created_at": "2026-03-02T10:58:18.536537"
+}

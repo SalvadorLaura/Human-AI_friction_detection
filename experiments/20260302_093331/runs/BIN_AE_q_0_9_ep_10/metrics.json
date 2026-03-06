@@ -1,0 +1,62 @@
+{
+  "family": "BIN_AE_OOD_train0",
+  "run_name": "BIN_AE_q_0_9_ep_10",
+  "reuse_run_id": "20260302_093331",
+  "q": 0.9,
+  "threshold": 0.48328589797019966,
+  "epochs": 10,
+  "hidden": 256,
+  "latent": 128,
+  "dropout": 0.1,
+  "lr": 0.001,
+  "batch_size": 32,
+  "device": "cpu",
+  "test_recall_friction": 0.13953488372093023,
+  "test_precision_friction": 0.4383561643835616,
+  "test_f1_friction": 0.21168687982359427,
+  "test_accuracy": 0.6180555555555556,
+  "confusion_matrix": [
+    [
+      1061,
+      123
+    ],
+    [
+      592,
+      96
+    ]
+  ],
+  "classification_report": {
+    "0": {
+      "precision": 0.6418632788868723,
+      "recall": 0.8961148648648649,
+      "f1-score": 0.7479732111385267,
+      "support": 1184.0
+    },
+    "1": {
+      "precision": 0.4383561643835616,
+      "recall": 0.13953488372093023,
+      "f1-score": 0.21168687982359427,
+      "support": 688.0
+    },
+    "accuracy": 0.6180555555555556,
+    "macro avg": {
+      "precision": 0.540109721635217,
+      "recall": 0.5178248742928976,
+      "f1-score": 0.47983004548106045,
+      "support": 1872.0
+    },
+    "weighted avg": {
+      "precision": 0.5670700658642881,
+      "recall": 0.6180555555555556,
+      "f1-score": 0.5508765252706456,
+      "support": 1872.0
+    }
+  },
+  "test_error_quantiles": {
+    "p50": 0.26568248867988586,
+    "p90": 0.5024424374103547,
+    "p95": 0.5844747275114054,
+    "p99": 0.7628773736953735
+  },
+  "created_at": "2026-03-02T11:13:51.724980"
+}

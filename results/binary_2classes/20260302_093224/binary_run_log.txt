@@ -1,0 +1,16 @@
+[AE] epoch 1/10 loss=0.572116
+[AE] epoch 2/10 loss=0.400291
+[AE] epoch 3/10 loss=0.356368
+[AE] epoch 4/10 loss=0.332077
+[AE] epoch 5/10 loss=0.317082
+[AE] epoch 6/10 loss=0.305593
+[AE] epoch 7/10 loss=0.298766
+[AE] epoch 8/10 loss=0.293016
+[AE] epoch 9/10 loss=0.288376
+[AE] epoch 10/10 loss=0.284490
+[CAL] thr=0.483286 from val0 n=1165 q=0.9
+
+✅ Done. Binary AE results in: experiments/20260302_093331/runs/BIN_AE_q_0_9_ep_10
+🏁 TEST friction | Recall=0.1395 Precision=0.4384 F1=0.2117 Acc=0.6181
+$ /home/codespace/.python/current/bin/python scripts/run_binary_ae.py --reuse-run-id 20260302_093331 --q 0.90 --epochs 10
+
